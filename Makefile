@@ -1,4 +1,4 @@
-.PHONY: help up lab lab-reset-dvwa down logs migrate reset-db revision psql seed test lint format
+.PHONY: help zap-key up lab lab-reset-dvwa down logs migrate reset-db revision psql seed test lint format
 
 # Load POSTGRES_* from .env so host-side commands can reach the compose database.
 -include .env
@@ -14,12 +14,15 @@ help: ## List targets
 .env:
 	cp .env.example .env
 
-up: .env ## Build and start the stack, and wait until it is healthy
+zap-key: .env
+	@python3 scripts/ensure_zap_key.py
+
+up: zap-key ## Build and start the stack, and wait until it is healthy
 	@docker compose up -d --build --wait || { \
 		echo; echo "The stack did not become healthy. See the error with: docker compose logs api"; \
 		echo "If it says 'password authentication failed', run: make reset-db"; exit 1; }
 
-lab: .env ## Start the stack plus the lab targets (Juice Shop, DVWA) on an internal network
+lab: zap-key ## Start the stack plus the lab targets (Juice Shop, DVWA) on an internal network
 	@$(LAB) up -d --build --wait || { \
 		echo; echo "The stack did not become healthy. See the error with: docker compose logs api"; \
 		echo "If it says 'password authentication failed', run: make reset-db"; exit 1; }

@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     pipeline_queue: str = "pipeline"
     # Phase 3 stages are stubs that sleep this long, so polling a scan shows each state.
     pipeline_step_delay_seconds: float = Field(default=1.0, ge=0)
+
+    # OWASP ZAP daemon the ZAP adapter drives (Compose service "zap"). The key is a SecretStr so it
+    # never shows up in logs, reprs, or error messages.
+    zap_api_url: str = "http://zap:8080"
+    zap_api_key: SecretStr = SecretStr("")
 
 
 @lru_cache
