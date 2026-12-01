@@ -48,6 +48,35 @@ services:
       redis:
         condition: service_healthy
 
+  zap:
+    # OWASP ZAP in daemon mode; the worker's ZAP adapter drives it through its API. No host port:
+    # only containers on the stack's networks can reach it, and every API call needs ZAP_API_KEY
+    # (generated into .env by make). The Java heap is capped so ZAP fits next to the lab.
+    image: ghcr.io/zaproxy/zaproxy:2.17.0@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af
+    command:
+      - zap.sh
+      - -Xmx768m
+      - -daemon
+      - -host
+      - 0.0.0.0
+      - -port
+      - "8080"
+      - -config
+      - api.key=${ZAP_API_KEY:?ZAP_API_KEY is missing from .env; run make up to generate it}
+      - -config
+      - api.addrs.addr.name=.*
+      - -config
+      - api.addrs.addr.regex=true
+    environment:
+      ZAP_API_KEY: ${ZAP_API_KEY}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:8080/JSON/core/view/version/?apikey=$$ZAP_API_KEY"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+      start_interval: 5s
+
   db:
     image: postgres:16-alpine
     environment:

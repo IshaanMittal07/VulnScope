@@ -34,6 +34,10 @@ services:
   worker:
     networks: [default, lab]
 
+  zap:
+    # ZAP fetches the pages it scans, so it needs to reach the lab apps too.
+    networks: [default, lab]
+
 networks:
   lab:
     internal: true
